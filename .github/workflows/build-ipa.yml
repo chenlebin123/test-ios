@@ -1,0 +1,39 @@
+name: Build iOS IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build unsigned Release .app
+        run: |
+          xcodebuild \
+            -project ShandongCampus.xcodeproj \
+            -scheme ShandongCampus \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package .ipa
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/ShandongCampus.app Payload/
+          zip -r ShandongCampus.ipa Payload
+
+      - name: Upload ShandongCampus.ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShandongCampus-ipa
+          path: ShandongCampus.ipa
