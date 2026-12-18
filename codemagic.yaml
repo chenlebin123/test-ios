@@ -1,0 +1,27 @@
+workflows:
+  ios-ipa:
+    name: Build ShandongCampus IPA
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - name: Build unsigned Release .app
+        script: |
+          xcodebuild \
+            -project ShandongCampus.xcodeproj \
+            -scheme ShandongCampus \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+      - name: Package .ipa
+        script: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/ShandongCampus.app Payload/
+          zip -r ShandongCampus.ipa Payload
+    artifacts:
+      - ShandongCampus.ipa
