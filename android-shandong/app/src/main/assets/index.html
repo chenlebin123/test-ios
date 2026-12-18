@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>闪动校园</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #f5f7fa; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: #1a1a1a; }
+    .screen { position: fixed; inset: 0; overflow-y: auto; overflow-x: hidden; display: none; background: #f5f7fa; -webkit-overflow-scrolling: touch; }
+    .screen.active { display: block; }
+    .safe-top { height: 34px; }
+
+    /* Floating TabBar */
+    .tabbar-wrap { position: fixed; left: 0; right: 0; bottom: 0; padding: 0 16px 12px; z-index: 80; pointer-events: none; display: none; }
+    .tabbar-wrap.show { display: block; }
+    .tabbar-pill { pointer-events: auto; display: flex; align-items: center; background: rgba(255,255,255,0.95); backdrop-filter: blur(14px); border-radius: 32px; padding: 5px 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+    .tab-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 5px 0; border-radius: 24px; }
+    .tab-item.active { background: #eef2f6; }
+    .tab-ico { font-size: 19px; line-height: 21px; color: #8c939e; filter: grayscale(100%); }
+    .coin-glyph { width: 20px; height: 20px; border-radius: 50%; background: #c7ccd4; color: #fff; font-size: 11px; display: flex; align-items: center; justify-content: center; margin-bottom: 1px; }
+    .tab-lbl { font-size: 10.5px; color: #707782; margin-top: 2px; }
+    .tab-item.active .tab-lbl { color: #1a1a1a; font-weight: 600; }
+    .mascot { position: relative; width: 22px; height: 20px; display: flex; align-items: center; justify-content: center; }
+    .ear { position: absolute; top: 0; width: 7px; height: 7px; border-radius: 50%; background: #10c2ff; }
+    .ear-l { left: 2px; } .ear-r { right: 2px; }
+    .head { margin-top: 2px; width: 21px; height: 17px; border-radius: 7px; background: #10c2ff; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .bolt { font-size: 8px; line-height: 8px; color: #ff9500; }
+    .eyes { display: flex; gap: 4px; margin-top: 1px; }
+    .eye { width: 2px; height: 3.5px; border-radius: 1px; background: #fff; }
+
+    /* Home */
+    .sky-header { background: linear-gradient(180deg, #40a8fa 0%, #6bc4fc 100%); padding: 0 13px 8px; }
+    .search-row { display: flex; align-items: center; gap: 10px; padding-top: 4px; }
+    .brand-logo { font-size: 20px; font-weight: 900; font-style: italic; color: #fff; }
+    .search-pill { flex: 1; height: 33px; background: rgba(255,255,255,0.92); border-radius: 17px; display: flex; align-items: center; padding: 0 12px; gap: 6px; }
+    .search-ph { flex: 1; font-size: 13.5px; color: #8c8c8c; }
+    .banner-img { width: 100%; height: 190px; object-fit: cover; display: block; }
+    .quick-card { position: relative; margin: -15px 12px 0; background: #fff; border-radius: 18px; padding: 12px 5px; display: flex; box-shadow: 0 2px 8px rgba(0,0,0,0.03); }
+    .quick-item { flex: 1; display: flex; flex-direction: column; align-items: center; }
+    .q-box { position: relative; width: 41px; height: 41px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+    .q-badge { position: absolute; top: -4px; right: -7px; font-size: 8.5px; font-weight: 700; color: #fff; padding: 1px 5px; border-radius: 8px; }
+    .q-lbl { margin-top: 5px; font-size: 12px; color: #2e2e2e; font-weight: 500; }
+    .product-scroll { margin-top: 10px; display: flex; gap: 9px; overflow-x: auto; padding: 0 12px; scrollbar-width: none; }
+    .product-scroll::-webkit-scrollbar { display: none; }
+    .product-card { flex: 0 0 105px; background: #fff; border-radius: 12px; display: flex; flex-direction: column; align-items: center; padding-bottom: 6px; overflow: hidden; }
+    .p-img-wrap { position: relative; width: 105px; height: 101px; }
+    .p-img { width: 105px; height: 101px; object-fit: cover; border-radius: 10px; display: block; }
+    .p-bar { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.48); padding: 3px 0; display: flex; align-items: center; justify-content: center; gap: 3px; color: #fff; font-size: 10.5px; }
+    .mini-coin { width: 11px; height: 11px; border-radius: 50%; background: #ffcc26; color: #fff; font-size: 7px; display: inline-flex; align-items: center; justify-content: center; }
+    .p-orig { display: flex; align-items: center; gap: 4px; margin-top: 5px; }
+    .p-orig-tag { font-size: 9.5px; color: #fff; background: #1fc7fa; padding: 1px 5px; border-radius: 7px; }
+    .p-orig-val { font-size: 11px; color: #737373; }
+    .p-price { margin-top: 3px; font-size: 15.5px; font-weight: 700; color: #fa6626; }
+    .coin-card { margin: 11px 12px 0; padding: 13px; border-radius: 17px; background: linear-gradient(135deg, #e0f7ff 0%, #fff 70%); }
+    .coin-top { display: flex; justify-content: space-between; align-items: flex-start; }
+    .coin-title-row { display: flex; align-items: center; gap: 5px; font-size: 15px; font-weight: 600; }
+    .coin-badge { width: 17px; height: 17px; border-radius: 50%; background: #ffcc26; color: #fff; font-size: 10px; display: inline-flex; align-items: center; justify-content: center; }
+    .coin-num-row { margin-top: 6px; display: flex; align-items: baseline; gap: 4px; }
+    .coin-num { font-size: 26px; font-weight: 700; }
+    .coin-rmb { font-size: 12px; color: #595959; }
+    .coin-right { display: flex; flex-direction: column; align-items: flex-end; }
+    .zero-pill { align-self: flex-start; font-size: 10.5px; font-weight: 700; color: #fff; background: #fa7a24; padding: 1.5px 7px; border-radius: 9px; margin-bottom: 3px; }
+    .cash-bar { width: 150px; height: 13px; background: #fff; border-radius: 7px; display: flex; align-items: center; justify-content: flex-end; }
+    .redpack { width: 22px; height: 22px; border-radius: 50%; background: #ffd6e0; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+    .cash-hint { margin-top: 7px; font-size: 11px; color: #404040; }
+    .divider { height: 1px; background: rgba(0,0,0,0.06); margin: 11px 0; }
+    .task-row { display: flex; align-items: center; }
+    .task-ico { width: 33px; height: 33px; border-radius: 50%; background: #eaf5ff; display: flex; align-items: center; justify-content: center; font-size: 15px; margin-right: 9px; }
+    .task-mid { flex: 1; }
+    .task-btn { font-size: 12.5px; font-weight: 600; color: #fff; padding: 7px 13px; border-radius: 18px; background: linear-gradient(90deg, #57c7ff, #298afa); }
+    .news-sec { margin: 14px 12px 92px; }
+    .news-h { font-size: 17.5px; font-weight: 700; margin-bottom: 9px; }
+    .news-row { display: flex; gap: 9px; }
+    .news-l { flex: 1; height: 100px; border-radius: 13px; background: #2e4057; padding: 9px; display: flex; flex-direction: column; justify-content: space-between; color: #fff; }
+    .news-r { flex: 1; height: 100px; border-radius: 13px; background: linear-gradient(135deg, #ff7352, #fa9e6b); position: relative; }
+    .news-x { position: absolute; top: 6px; right: 6px; width: 19px; height: 19px; border-radius: 50%; background: rgba(0,0,0,0.35); color: #fff; font-size: 10px; display: flex; align-items: center; justify-content: center; }
+
+    /* Profile */
+    .red-banner { height: 260px; background: #f20c14; padding: 0 15px; }
+    .top-actions { display: flex; justify-content: space-between; padding-top: 6px; }
+    .circle-btn { width: 34px; height: 34px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; color: #262626; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+    .profile-sheet { margin-top: -40px; background: #fff; border-radius: 23px 23px 0 0; padding: 17px 15px 90px; min-height: calc(100vh - 220px); }
+    .user-row { display: flex; align-items: center; }
+    .avatar-56 { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; }
+    .name-wrap { flex: 1; margin-left: 11px; display: flex; align-items: center; gap: 5px; }
+    .id-box { background: linear-gradient(90deg, #f5faff, #e3f7fc); border-radius: 10px; padding: 7px 10px; text-align: right; }
+    .stats-row { display: flex; gap: 19px; margin-top: 14px; font-size: 12px; color: #808080; }
+    .stats-row b { font-size: 16px; color: #1a1a1a; margin-right: 3px; }
+    .vip-banner { margin-top: 14px; background: #1f2629; border-radius: 13px; padding: 13px; display: flex; align-items: center; justify-content: space-between; color: #fff; }
+    .vip-badge { font-size: 9.5px; font-weight: 800; color: #593805; background: linear-gradient(90deg, #ffe073, #f5b829); padding: 2px 6px; border-radius: 9px; margin-left: 6px; }
+    .vip-btn { font-size: 12.5px; font-weight: 600; color: #fff; background: #0abdff; padding: 7px 13px; border-radius: 18px; }
+    .tiles-row { margin-top: 12px; display: flex; gap: 9px; }
+    .tile { flex: 1; background: #f5f7fa; border-radius: 11px; padding: 12px 0; display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 12.5px; font-weight: 500; }
+    .subtabs { margin-top: 14px; display: flex; align-items: center; gap: 14px; overflow-x: auto; font-size: 13.5px; color: #4d4d4d; }
+    .subtab-active { background: #0abdff; color: #fff; font-weight: 600; padding: 4px 11px; border-radius: 14px; }
+    .empty-wrap { margin-top: 40px; text-align: center; }
+
+    /* Menu */
+    #screen-menu { background: linear-gradient(180deg, #e3f7ff 0%, #f5f7fa 45%); padding: 0 15px; }
+    .id-banner { background: #1c2429; border-radius: 15px; padding: 17px 15px; display: flex; align-items: center; }
+    .menu-group { margin-top: 13px; background: #fff; border-radius: 15px; padding: 4px 0; }
+    .menu-row { display: flex; align-items: center; padding: 14px 17px; font-size: 14.5px; color: #262626; }
+    .menu-row .m-ico { font-size: 16px; margin-right: 12px; }
+    .menu-row .m-arr { margin-left: auto; font-size: 9px; color: #a6a6a6; }
+
+    /* Student Card */
+    #screen-card { background: #edeff4; }
+    .navbar { height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; }
+    .nav-back { width: 32px; font-size: 26px; font-weight: 300; color: #1f1f1f; }
+    .nav-title { font-size: 17px; font-weight: 500; }
+    .card-wrap { margin: 12px; border-radius: 15px; overflow: hidden; background: #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+    .card-top { position: relative; background: linear-gradient(135deg, #405770, #5c7087); padding: 19px 17px; display: flex; align-items: flex-start; overflow: hidden; color: #fff; }
+    .orbit { position: absolute; right: -40px; top: 20px; width: 240px; height: 240px; border-radius: 50%; border: 20px solid rgba(255,255,255,0.07); }
+    .qr-box { width: 44px; height: 44px; border-radius: 11px; background: #2991f5; color: #fff; font-size: 23px; display: flex; align-items: center; justify-content: center; }
+
+    /* Sports Hub */
+    .sports-top { background: linear-gradient(180deg, #d9f5ff 0%, #f0fbff 100%); padding: 0 15px 18px; }
+    .sports-sheet { margin-top: -8px; background: #fff; border-radius: 22px 22px 0 0; padding: 18px 15px 30px; min-height: calc(100vh - 160px); }
+    .run-card { flex: 1; height: 118px; border-radius: 17px; padding: 13px; display: flex; flex-direction: column; color: #fff; }
+    .pill-bg { position: relative; height: 42px; border-radius: 21px; background: linear-gradient(135deg, #2ec2ff, #73adfa); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .tools-grid { margin-top: 14px; display: grid; grid-template-columns: repeat(4, 1fr); row-gap: 19px; text-align: center; }
+
+    /* Sunshine Run */
+    #screen-run { background: linear-gradient(180deg, #c2ebff 0%, #f5f7fa 45%); padding-bottom: 92px; }
+    .sum-card { border-radius: 17px; overflow: hidden; background: #fff; box-shadow: 0 3px 9px rgba(0,0,0,0.04); }
+    .sum-top { padding: 15px; background: linear-gradient(135deg, #d9faeb, #bdebf8); }
+    .rec-card { background: #fff; border-radius: 15px; padding: 15px; margin-bottom: 11px; }
+    .bottom-bar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; padding: 9px 5px 8px; display: none; align-items: center; box-shadow: 0 -2px 8px rgba(0,0,0,0.05); z-index: 60; }
+    .bottom-bar.show { display: flex; }
+    .go-circle { position: absolute; left: 50%; transform: translateX(-50%); top: -14px; width: 72px; height: 72px; border-radius: 50%; background: linear-gradient(180deg, #ffa324, #fa800a); border: 3px solid #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; box-shadow: 0 3px 8px rgba(250,128,10,0.32); }
+
+    /* Modal */
+    .modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: none; align-items: center; justify-content: center; z-index: 200; }
+    .modal-mask.show { display: flex; }
+    .modal-box { width: 315px; background: #fff; border-radius: 14px; padding: 16px; }
+    .form-row { display: flex; align-items: center; padding: 8px 0; border-bottom: 1px solid #f0f0f0; }
+    .form-row label { width: 92px; font-size: 13px; color: #666; }
+    .form-row input { flex: 1; border: none; outline: none; text-align: right; font-size: 13.5px; color: #1a1a1a; background: transparent; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 14px; }
+    .m-btn { flex: 1; height: 38px; border-radius: 19px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  <!-- 1. Home -->
+  <div id="screen-home" class="screen active">
+    <div class="sky-header">
+      <div class="safe-top"></div>
+      <div class="search-row">
+        <span class="brand-logo">闪动</span>
+        <div class="search-pill">
+          <span style="font-size:13px;">🔍</span>
+          <span class="search-ph">输入搜索内容</span>
+          <span style="font-size:14px;color:#666;">⛶</span>
+        </div>
+      </div>
+    </div>
+    <img class="banner-img" src="img/home_banner_bg.png" />
+    <div class="quick-card">
+      <div class="quick-item" onclick="pushScreen('sports')"><div class="q-box" style="background:#e0f0ff;">👟</div><span class="q-lbl">运动</span></div>
+      <div class="quick-item"><div class="q-box" style="background:#ffe6e2;">🍱<span class="q-badge" style="background:#f24038;">领红包</span></div><span class="q-lbl">吃饭</span></div>
+      <div class="quick-item"><div class="q-box" style="background:#dcfce7;">🏪<span class="q-badge" style="background:#f24038;">福利</span></div><span class="q-lbl">活动</span></div>
+      <div class="quick-item"><div class="q-box" style="background:#e3ebff;">🙌<span class="q-badge" style="background:#f25933;">懂你</span></div><span class="q-lbl">跑格</span></div>
+      <div class="quick-item"><div class="q-box" style="background:#fff3d1;">👑</div><span class="q-lbl">逛逛</span></div>
+      <div class="quick-item"><div class="q-box" style="background:#ffedd1;">🛍</div><span class="q-lbl">商城</span></div>
+    </div>
+    <div class="product-scroll">
+      <div class="product-card"><div class="p-img-wrap"><img class="p-img" src="img/product_bear.png"/><div class="p-bar"><span class="mini-coin">⚡</span>可抵¥7.1</div></div><div class="p-orig"><span class="p-orig-tag">原价</span><span class="p-orig-val">¥30</span></div><div class="p-price">¥22.9</div></div>
+      <div class="product-card"><div class="p-img-wrap"><img class="p-img" src="img/product_blanket.png"/><div class="p-bar"><span class="mini-coin">⚡</span>可抵¥9</div></div><div class="p-orig"><span class="p-orig-tag">原价</span><span class="p-orig-val">¥27</span></div><div class="p-price">¥18</div></div>
+      <div class="product-card"><div class="p-img-wrap"><img class="p-img" src="img/product_hat.png"/><div class="p-bar"><span class="mini-coin">⚡</span>可抵¥5.8</div></div><div class="p-orig"><span class="p-orig-tag">原价</span><span class="p-orig-val">¥18</span></div><div class="p-price">¥12.2</div></div>
+      <div class="product-card"><div class="p-img-wrap"><img class="p-img" src="img/product_scarf.png"/><div class="p-bar"><span class="mini-coin">⚡</span>可抵¥5</div></div><div class="p-orig"><span class="p-orig-tag">原价</span><span class="p-orig-val">¥29</span></div><div class="p-price">¥24</div></div>
+    </div>
+    <div class="coin-card">
+      <div class="coin-top">
+        <div>
+          <div class="coin-title-row"><span class="coin-badge">⚡</span>闪金币</div>
+          <div class="coin-num-row"><span class="coin-num">3050</span><span class="coin-rmb">≈ 1.01元</span></div>
+        </div>
+        <div class="coin-right">
+          <div class="zero-pill">0元</div>
+          <div class="cash-bar"><div class="redpack">🧧</div></div>
+          <div class="cash-hint">集满立得<span style="color:#f54040;font-weight:600;">8元</span>现金，<span style="color:#14b3fa;font-weight:500;">去获取 ▶</span></div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="task-row">
+        <div class="task-ico">🍴</div>
+        <div class="task-mid">
+          <div style="font-size:14px;font-weight:500;">点击2个商品</div>
+          <div style="font-size:11px;color:#eb991a;margin-top:2px;"><span class="mini-coin">⚡</span> 闪金币+200~500</div>
+        </div>
+        <div class="task-btn">去完成 (0/10)</div>
+      </div>
+    </div>
+    <div class="news-sec">
+      <div class="news-h">校园新鲜事</div>
+      <div class="news-row">
+        <div class="news-l"><span style="align-self:flex-start;font-size:10.5px;background:rgba(0,0,0,0.45);padding:2px 6px;border-radius:4px;">盛大启幕</span><span style="font-size:11px;opacity:0.92;">杭州星映影城IMAX激光启幕仪式</span></div>
+        <div class="news-r"><div class="news-x">✕</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Profile -->
+  <div id="screen-profile" class="screen">
+    <div class="red-banner">
+      <div class="safe-top"></div>
+      <div class="top-actions">
+        <div class="circle-btn" onclick="pushScreen('menu')">≡</div>
+        <div class="circle-btn" style="font-size:15px;">✦</div>
+      </div>
+    </div>
+    <div class="profile-sheet">
+      <div class="user-row">
+        <img class="avatar-56" src="img/user_avatar.png" />
+        <div class="name-wrap"><span style="font-size:19px;font-weight:700;">U_387665</span><span style="font-size:13px;color:#8c8c8c;">✎</span></div>
+        <div class="id-box"><div style="font-size:16px;">⊞</div><div style="font-size:11px;color:#737373;">ID：7513164</div></div>
+      </div>
+      <div class="stats-row"><span><b>0</b>关注</span><span><b>0</b>获赞</span><span><b>0</b>粉丝</span></div>
+      <div class="vip-banner">
+        <div>
+          <div style="font-size:14.5px;font-weight:700;">黑金护照 (免广告)<span class="vip-badge">◆ VIP</span></div>
+          <div style="font-size:11.5px;color:#9ea3a8;margin-top:4px;">办理黑金护照解锁3大权益</div>
+        </div>
+        <div class="vip-btn">立即订阅</div>
+      </div>
+      <div class="tiles-row">
+        <div class="tile">📄 我的订单</div><div class="tile">🎁 中奖记录</div><div class="tile">🛍 电商带货</div>
+      </div>
+      <div class="subtabs">
+        <span class="subtab-active">✦ 作品</span><span>收藏</span><span>喜欢</span><span>频道</span><span>话题</span><span>帖子</span>
+      </div>
+      <div class="empty-wrap"><img src="img/empty_mascot.png" style="width:120px;height:100px;object-fit:contain;" /></div>
+    </div>
+  </div>
+
+  <!-- 3. Menu -->
+  <div id="screen-menu" class="screen">
+    <div class="safe-top"></div>
+    <div style="display:flex;justify-content:flex-end;padding:6px 0 12px;">
+      <div class="circle-btn" style="font-size:14px;" onclick="popScreen()">✕</div>
+    </div>
+    <div class="id-banner" onclick="pushScreen('card')">
+      <span style="font-size:28px;margin-right:12px;">🪪</span>
+      <div style="flex:1;">
+        <div style="font-size:16px;font-weight:700;color:#1abdf5;">我的学生卡</div>
+        <div style="font-size:11.5px;color:#248fb5;margin-top:3px;">Student ID Card</div>
+      </div>
+      <div style="font-size:12.5px;font-weight:600;color:#14262e;background:#0fbfff;padding:7px 13px;border-radius:18px;">查看 ▶</div>
+    </div>
+    <div class="menu-group">
+      <div class="menu-row" onclick="openCardEdit()"><span class="m-ico">⚙️</span>个人设置<span class="m-arr">▶</span></div>
+      <div class="menu-row"><span class="m-ico">👛</span>我的钱包<span class="m-arr">▶</span></div>
+      <div class="menu-row"><span class="m-ico">💬</span>客服中心<span class="m-arr">▶</span></div>
+      <div class="menu-row"><span class="m-ico">🔨</span>申诉记录<span class="m-arr">▶</span></div>
+      <div class="menu-row"><span class="m-ico">👣</span>浏览记录<span class="m-arr">▶</span></div>
+    </div>
+    <div class="menu-group">
+      <div class="menu-row"><span class="m-ico">📘</span>已购课程<span class="m-arr">▶</span></div>
+      <div class="menu-row"><span class="m-ico">📹</span>已购剧集<span class="m-arr">▶</span></div>
+      <div class="menu-row"><span class="m-ico">📍</span>收货地址<span class="m-arr">▶</span></div>
+    </div>
+  </div>
+
+  <!-- 4. Student Card -->
+  <div id="screen-card" class="screen">
+    <div class="safe-top"></div>
+    <div class="navbar">
+      <div class="nav-back" onclick="popScreen()">‹</div>
+      <div class="nav-title" ondblclick="openCardEdit()">学生卡</div>
+      <div class="nav-back"></div>
+    </div>
+    <div class="card-wrap" id="card-touch-area">
+      <div class="card-top">
+        <div class="orbit"></div>
+        <img src="img/user_avatar.png" style="width:52px;height:52px;border-radius:50%;border:1.5px solid rgba(255,255,255,0.35);margin-right:13px;" />
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <div id="v-name" style="font-size:18.5px;font-weight:600;"></div>
+          <div id="v-id" style="font-size:13.5px;opacity:0.9;"></div>
+          <div id="v-school" style="font-size:14px;font-weight:500;margin-top:4px;"></div>
+          <div id="v-grade" style="font-size:14px;font-weight:500;"></div>
+          <div id="v-college" style="font-size:14px;font-weight:500;"></div>
+          <div id="v-class" style="font-size:14px;font-weight:500;"></div>
+        </div>
+      </div>
+      <div style="padding:21px 22px;background:#fff;">
+        <div style="display:inline-flex;flex-direction:column;align-items:center;gap:7px;">
+          <div class="qr-box">⊞</div>
+          <span style="font-size:12.5px;color:#595959;">我的二维码</span>
+        </div>
+      </div>
+    </div>
+    <div style="position:fixed;left:45px;right:85px;bottom:30px;display:flex;justify-content:space-between;align-items:flex-end;opacity:0.45;font-size:10px;color:#b0b5bd;">
+      <span>For You</span>
+      <div style="text-align:center;"><div style="font-size:21px;filter:grayscale(100%);">📍</div>sports</div>
+    </div>
+  </div>
+
+  <!-- 5. Sports Hub -->
+  <div id="screen-sports" class="screen">
+    <div class="sports-top">
+      <div class="safe-top"></div>
+      <div class="top-actions">
+        <div class="circle-btn" onclick="popScreen()">‹</div>
+        <div class="circle-btn" style="font-size:15px;">✉</div>
+      </div>
+      <div style="margin-top:20px;display:flex;align-items:center;gap:11px;">
+        <div style="width:46px;height:46px;border-radius:50%;background:#0fbdff;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;">⚡</div>
+        <span id="sports-school" style="font-size:17px;font-weight:600;"></span>
+      </div>
+    </div>
+    <div class="sports-sheet">
+      <div style="font-size:17px;font-weight:700;">课外锻炼</div>
+      <div style="position:relative;margin-top:14px;">
+        <div style="position:absolute;top:-8px;left:88px;z-index:5;background:#fa9429;color:#fff;font-size:10px;font-weight:600;padding:3px 8px;border-radius:11px;">⚡ 做任务得金币</div>
+        <div style="display:flex;gap:8px;">
+          <div class="run-card" style="background:linear-gradient(135deg,#ff9e24,#fa730d);" onclick="pushScreen('run')">
+            <div style="font-size:22px;font-weight:700;">阳光跑</div>
+            <div style="font-size:12px;opacity:0.85;margin-top:2px;">Running</div>
+            <div style="margin-top:auto;align-self:flex-start;background:#1f1f1f;font-size:11.5px;font-weight:600;padding:5px 11px;border-radius:14px;">即刻开练 ▶</div>
+          </div>
+          <div class="run-card" style="background:linear-gradient(135deg,#24c7ff,#0ab8fa);">
+            <div style="font-size:22px;font-weight:700;">AI运动</div>
+            <div style="font-size:12px;opacity:0.85;margin-top:2px;">AI Sports</div>
+            <div style="margin-top:auto;align-self:flex-start;background:#1f1f1f;font-size:11.5px;font-weight:600;padding:5px 11px;border-radius:14px;">智能启动 ▶</div>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:15px;display:flex;gap:10px;text-align:center;font-size:11.5px;color:#383838;">
+        <div style="flex:1;"><div class="pill-bg">🚩</div><div style="margin-top:6px;">活动跑</div></div>
+        <div style="flex:1;"><div class="pill-bg">👟<span style="position:absolute;top:-4px;right:2px;width:16px;height:16px;border-radius:50%;background:#fa8a24;color:#fff;font-size:9px;display:flex;align-items:center;justify-content:center;border:1.5px solid #fff;">⚡</span></div><div style="margin-top:6px;">自由跑</div></div>
+        <div style="flex:1;"><div class="pill-bg">📊</div><div style="margin-top:6px;">跑步排行榜</div></div>
+        <div style="flex:1;"><div class="pill-bg">⌚</div><div style="margin-top:6px;">运动手表</div></div>
+      </div>
+      <div style="font-size:17px;font-weight:700;margin-top:18px;">校园工具</div>
+      <div class="tools-grid">
+        <div><div style="font-size:21px;">📥</div><div style="font-size:12px;color:#474747;margin-top:6px;">日常考勤</div></div>
+        <div><div style="font-size:21px;">🖥</div><div style="font-size:12px;color:#474747;margin-top:6px;">在线选课</div></div>
+        <div><div style="font-size:21px;">💗</div><div style="font-size:12px;color:#474747;margin-top:6px;">体质测试</div></div>
+        <div><div style="font-size:21px;">📝</div><div style="font-size:12px;color:#474747;margin-top:6px;">理论考试</div></div>
+        <div><div style="font-size:21px;">⏱</div><div style="font-size:12px;color:#474747;margin-top:6px;">体测成绩</div></div>
+        <div><div style="font-size:21px;">⚑</div><div style="font-size:12px;color:#474747;margin-top:6px;">学校活动</div></div>
+        <div><div style="font-size:21px;">📅</div><div style="font-size:12px;color:#474747;margin-top:6px;">场馆预约</div></div>
+        <div><div style="font-size:21px;">🏆</div><div style="font-size:12px;color:#474747;margin-top:6px;">赛事报名</div></div>
+        <div><div style="font-size:21px;">📋</div><div style="font-size:12px;color:#474747;margin-top:6px;">我的申请</div></div>
+        <div><div style="font-size:21px;">👑</div><div style="font-size:12px;color:#474747;margin-top:6px;">俱乐部</div></div>
+        <div><div style="font-size:21px;">📺</div><div style="font-size:12px;color:#474747;margin-top:6px;">赛事直播</div></div>
+        <div><div style="font-size:21px;">⛶</div><div style="font-size:12px;color:#474747;margin-top:6px;">扫一扫</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Sunshine Run -->
+  <div id="screen-run" class="screen">
+    <div class="safe-top"></div>
+    <div class="navbar">
+      <div class="nav-back" onclick="popScreen()">‹</div>
+      <div class="nav-title" ondblclick="openRunEdit()">2026-2027第一学期</div>
+      <div style="width:32px;text-align:right;font-size:17px;">⧨</div>
+    </div>
+    <div style="padding:9px 13px 0;position:relative;">
+      <div style="position:relative;" id="run-sum-touch">
+        <img src="img/target_badge.png" style="position:absolute;top:-16px;right:-2px;width:78px;height:78px;z-index:5;object-fit:contain;" />
+        <div class="sum-card">
+          <div class="sum-top">
+            <div style="display:flex;align-items:center;gap:5px;font-size:14px;font-weight:500;color:#1f384d;">
+              <span style="font-size:10px;color:#fa8f24;">◆</span><span id="run-school"></span>阳光跑
+            </div>
+            <div style="margin-top:10px;text-align:center;padding-right:20px;">
+              <span style="font-size:13px;color:#404040;">目标</span>
+              <span style="font-size:31px;font-weight:800;margin:0 4px;">60</span>
+              <span style="font-size:14px;font-weight:600;">km</span>
+            </div>
+            <div style="margin-top:9px;display:flex;justify-content:space-between;font-size:11.5px;">
+              <span style="color:#146ba6;font-weight:500;">当前目标进度：100.00%</span>
+              <span><b style="color:#fa751a;">60.0km</b> / 60km</span>
+            </div>
+            <div style="margin-top:5px;height:7px;border-radius:4px;background:#0f8afa;display:flex;align-items:center;justify-content:flex-end;padding-right:2px;">
+              <div style="width:4px;height:4px;border-radius:50%;background:#fff;"></div>
+            </div>
+            <div style="margin-top:11px;background:rgba(255,255,255,0.75);border-radius:11px;padding:9px 12px;display:flex;align-items:center;">
+              <div style="flex:1;display:flex;align-items:center;gap:7px;">
+                <div style="width:26px;height:26px;border-radius:50%;background:#ffcc26;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;">⚡</div>
+                <div><div style="font-size:12.5px;color:#404040;">闪金币 ▶</div><div style="font-size:11.5px;color:#595959;">(3050)</div></div>
+              </div>
+              <div style="width:1px;height:25px;background:rgba(0,0,0,0.1);"></div>
+              <div style="flex:1;display:flex;align-items:center;gap:7px;padding-left:12px;">
+                <div style="width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#59eb8c,#24c76b);color:#fff;font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center;">免</div>
+                <div><div style="font-size:12.5px;color:#404040;">免打卡 ▶</div><div style="font-size:11.5px;color:#595959;">(9)</div></div>
+              </div>
+            </div>
+          </div>
+          <div style="padding:13px 0;display:flex;align-items:center;background:#fff;text-align:center;">
+            <div style="flex:1;"><div id="r-valid-count" style="font-size:21px;font-weight:700;"></div><div style="font-size:11.5px;color:#858585;">有效跑步 (次)</div></div>
+            <div style="width:1px;height:28px;background:#ebebeb;"></div>
+            <div style="flex:1;"><div style="font-size:21px;font-weight:700;">0 <span style="font-size:12.5px;font-weight:400;">km /</span> 0 <span style="font-size:12.5px;font-weight:400;">次</span></div><div style="font-size:11.5px;color:#858585;">跑步奖励 ▶</div></div>
+          </div>
+        </div>
+      </div>
+      <div style="position:absolute;left:-23px;top:280px;font-size:9px;color:rgba(115,115,115,0.65);transform:rotate(90deg);">7513164 8.8.5</div>
+      <div style="margin:14px 0 9px;font-size:16.5px;font-weight:500;">2026秋季运动</div>
+      <div class="rec-card" id="run-rec-touch">
+        <div style="display:flex;align-items:center;gap:7px;">
+          <span style="font-size:21px;font-weight:600;"><span id="r-km"></span> <span style="font-size:13.5px;font-weight:500;">Km</span></span>
+          <span style="font-size:10.5px;color:#fff;background:#1a8cfa;padding:2.5px 9px;border-radius:10px;">计入成绩</span>
+        </div>
+        <div style="margin-top:8px;display:flex;justify-content:space-between;"><span style="font-size:13px;color:#404040;">本次总里程 <span id="r-total"></span></span><span id="r-date" style="font-size:11.5px;color:#858585;"></span></div>
+        <div style="margin-top:9px;display:flex;gap:21px;font-size:12px;color:#737373;">
+          <span>🕒 <span id="r-dur"></span></span><span>⚡ <span id="r-pace"></span></span><span>🔥 <span id="r-cal"></span></span>
+        </div>
+      </div>
+      <div class="rec-card">
+        <div style="display:flex;align-items:center;gap:7px;">
+          <span style="font-size:21px;font-weight:600;color:#d93333;">0.411 <span style="font-size:13.5px;font-weight:500;">Km</span></span>
+          <span style="font-size:10.5px;color:#fff;background:#d92e2e;padding:2.5px 9px;border-radius:10px;">无效</span>
+        </div>
+        <div style="margin-top:8px;display:flex;justify-content:space-between;"><span style="font-size:13px;color:#404040;">本次总里程 0.411km</span><span style="font-size:11.5px;color:#858585;">12/13 15:04</span></div>
+        <div style="margin-top:9px;display:flex;gap:21px;font-size:12px;color:#737373;">
+          <span>🕒 00:05:00</span><span>⚡ 12'10"</span><span>🔥 28</span>
+        </div>
+        <div style="height:1px;background:#f0f0f0;margin:9px 0;"></div>
+        <div style="font-size:12px;color:#c73d3d;">本次跑步无效 / 不可申诉, 无效原因 ›</div>
+      </div>
+    </div>
+    <div id="gift-float" style="position:fixed;right:13px;bottom:80px;z-index:20;">
+      <img src="img/gift_mascot.png" style="width:65px;height:65px;object-fit:contain;" />
+      <div onclick="document.getElementById('gift-float').style.display='none'" style="position:absolute;top:-2px;right:-2px;width:17px;height:17px;border-radius:50%;background:rgba(0,0,0,0.45);color:#fff;font-size:9px;display:flex;align-items:center;justify-content:center;">✕</div>
+    </div>
+  </div>
+
+  <!-- Shared TabBar -->
+  <div id="tabbar" class="tabbar-wrap show">
+    <div class="tabbar-pill">
+      <div id="tab-home" class="tab-item active" onclick="switchTab('home')">
+        <div class="mascot" id="m-home"><div class="ear ear-l"></div><div class="ear ear-r"></div><div class="head"><span class="bolt">⚡</span><div class="eyes"><div class="eye"></div><div class="eye"></div></div></div></div>
+        <span class="tab-ico" id="i-home" style="display:none;">⌂</span>
+        <span class="tab-lbl">首页</span>
+      </div>
+      <div class="tab-item"><span class="tab-ico">🎓</span><span class="tab-lbl">本校</span></div>
+      <div class="tab-item"><div class="coin-glyph">⚡</div><span class="tab-lbl">闪金币</span></div>
+      <div class="tab-item"><span class="tab-ico">💬</span><span class="tab-lbl">闪信</span></div>
+      <div id="tab-profile" class="tab-item" onclick="switchTab('profile')">
+        <div class="mascot" id="m-profile" style="display:none;"><div class="ear ear-l"></div><div class="ear ear-r"></div><div class="head"><span class="bolt">⚡</span><div class="eyes"><div class="eye"></div><div class="eye"></div></div></div></div>
+        <span class="tab-ico" id="i-profile">☺</span>
+        <span class="tab-lbl">我的</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sunshine Run Bottom Bar -->
+  <div id="run-bottom" class="bottom-bar">
+    <div style="flex:1;text-align:center;"><div style="font-size:18px;">📘</div><div style="font-size:10px;color:#4d4d4d;margin-top:2px;">学校规则</div></div>
+    <div style="flex:1;text-align:center;"><div style="font-size:18px;">🧭</div><div style="font-size:10px;color:#4d4d4d;margin-top:2px;">跑步指引</div></div>
+    <div style="width:78px;"></div>
+    <div style="flex:1;text-align:center;"><div style="font-size:18px;">📱</div><div style="font-size:10px;color:#4d4d4d;margin-top:2px;">手机设置</div></div>
+    <div style="flex:1;text-align:center;"><div style="font-size:18px;">🎧</div><div style="font-size:10px;color:#4d4d4d;margin-top:2px;">联系客服</div></div>
+    <div class="go-circle"><div style="font-size:23px;font-weight:800;line-height:24px;">GO</div><div style="font-size:10px;">开始跑步</div></div>
+  </div>
+
+  <!-- Edit Student Card Modal -->
+  <div id="modal-card" class="modal-mask" onclick="if(event.target===this)this.classList.remove('show')">
+    <div class="modal-box">
+      <div style="font-size:16px;font-weight:700;text-align:center;margin-bottom:12px;">自定义学生卡信息</div>
+      <div class="form-row"><label>姓名</label><input id="f-name" /></div>
+      <div class="form-row"><label>学号</label><input id="f-id" /></div>
+      <div class="form-row"><label>学校</label><input id="f-school" /></div>
+      <div class="form-row"><label>年级</label><input id="f-grade" /></div>
+      <div class="form-row"><label>学院</label><input id="f-college" /></div>
+      <div class="form-row"><label>班级</label><input id="f-class" /></div>
+      <div class="modal-actions">
+        <div class="m-btn" style="background:#f2f4f7;color:#666;" onclick="resetCard()">恢复默认</div>
+        <div class="m-btn" style="background:#0fbfff;color:#fff;" onclick="saveCard()">保存</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Run Modal -->
+  <div id="modal-run" class="modal-mask" onclick="if(event.target===this)this.classList.remove('show')">
+    <div class="modal-box">
+      <div style="font-size:16px;font-weight:700;text-align:center;margin-bottom:10px;">自定义阳光跑数据</div>
+      <div class="form-row"><label>有效跑步(次)</label><input id="fr-count" /></div>
+      <div class="form-row"><label>有效里程(Km)</label><input id="fr-km" /></div>
+      <div class="form-row"><label>本次总里程</label><input id="fr-total" /></div>
+      <div class="form-row"><label>跑步时间</label><input id="fr-date" /></div>
+      <div class="form-row"><label>运动时长</label><input id="fr-dur" /></div>
+      <div class="form-row"><label>平均配速</label><input id="fr-pace" /></div>
+      <div class="form-row"><label>消耗热量</label><input id="fr-cal" /></div>
+      <div class="modal-actions">
+        <div class="m-btn" style="background:#f2f4f7;color:#666;" onclick="resetRun()">恢复默认</div>
+        <div class="m-btn" style="background:#0fbfff;color:#fff;" onclick="saveRun()">保存</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEF_CARD = { name:'卢禹安', id:'202310024046', school:'新疆师范大学', grade:'2023级', college:'数学科学学院', cls:'信息与计算科学 2023-6班' };
+    const DEF_RUN = { count:'13', km:'5.000', total:'5.004km', date:'12/14 17:48', dur:'00:31:39', pace:'06\'19"', cal:'337' };
+    let stack = ['home'];
+
+    function getCard() { try { return { ...DEF_CARD, ...JSON.parse(localStorage.getItem('sc_card') || '{}') }; } catch { return { ...DEF_CARD }; } }
+    function getRun() { try { return { ...DEF_RUN, ...JSON.parse(localStorage.getItem('sc_run') || '{}') }; } catch { return { ...DEF_RUN }; } }
+
+    function renderData() {
+      const c = getCard(), r = getRun();
+      document.getElementById('v-name').textContent = c.name;
+      document.getElementById('v-id').textContent = c.id;
+      document.getElementById('v-school').textContent = c.school;
+      document.getElementById('v-grade').textContent = c.grade;
+      document.getElementById('v-college').textContent = c.college;
+      document.getElementById('v-class').textContent = c.cls;
+      document.getElementById('sports-school').textContent = c.school;
+      document.getElementById('run-school').textContent = c.school;
+
+      document.getElementById('r-valid-count').textContent = r.count;
+      document.getElementById('r-km').textContent = r.km;
+      document.getElementById('r-total').textContent = r.total;
+      document.getElementById('r-date').textContent = r.date;
+      document.getElementById('r-dur').textContent = r.dur;
+      document.getElementById('r-pace').textContent = r.pace;
+      document.getElementById('r-cal').textContent = r.cal;
+    }
+
+    function updateUI() {
+      const cur = stack[stack.length - 1];
+      document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+      document.getElementById('screen-' + cur).classList.add('active');
+      document.getElementById('tabbar').classList.toggle('show', cur === 'home' || cur === 'profile');
+      document.getElementById('run-bottom').classList.toggle('show', cur === 'run');
+
+      const isHome = cur === 'home';
+      document.getElementById('tab-home').classList.toggle('active', isHome);
+      document.getElementById('tab-profile').classList.toggle('active', !isHome);
+      document.getElementById('m-home').style.display = isHome ? 'flex' : 'none';
+      document.getElementById('i-home').style.display = isHome ? 'none' : 'inline';
+      document.getElementById('m-profile').style.display = !isHome ? 'flex' : 'none';
+      document.getElementById('i-profile').style.display = !isHome ? 'none' : 'inline';
+
+      if (window.AndroidBridge && window.AndroidBridge.setLightStatusBar) {
+        window.AndroidBridge.setLightStatusBar(cur === 'home' || cur === 'profile');
+      }
+      renderData();
+    }
+
+    function switchTab(t) { stack = [t]; updateUI(); }
+    function pushScreen(s) { stack.push(s); updateUI(); }
+    function popScreen() { if (stack.length > 1) { stack.pop(); updateUI(); } }
+
+    window.handleAndroidBack = function() {
+      if (document.getElementById('modal-card').classList.contains('show')) { document.getElementById('modal-card').classList.remove('show'); return true; }
+      if (document.getElementById('modal-run').classList.contains('show')) { document.getElementById('modal-run').classList.remove('show'); return true; }
+      if (stack.length > 1) { popScreen(); return true; }
+      return false;
+    };
+
+    function openCardEdit() {
+      const c = getCard();
+      document.getElementById('f-name').value = c.name;
+      document.getElementById('f-id').value = c.id;
+      document.getElementById('f-school').value = c.school;
+      document.getElementById('f-grade').value = c.grade;
+      document.getElementById('f-college').value = c.college;
+      document.getElementById('f-class').value = c.cls;
+      document.getElementById('modal-card').classList.add('show');
+    }
+    function resetCard() { localStorage.setItem('sc_card', JSON.stringify(DEF_CARD)); openCardEdit(); }
+    function saveCard() {
+      localStorage.setItem('sc_card', JSON.stringify({
+        name: document.getElementById('f-name').value,
+        id: document.getElementById('f-id').value,
+        school: document.getElementById('f-school').value,
+        grade: document.getElementById('f-grade').value,
+        college: document.getElementById('f-college').value,
+        cls: document.getElementById('f-class').value
+      }));
+      document.getElementById('modal-card').classList.remove('show');
+      renderData();
+    }
+
+    function openRunEdit() {
+      const r = getRun();
+      document.getElementById('fr-count').value = r.count;
+      document.getElementById('fr-km').value = r.km;
+      document.getElementById('fr-total').value = r.total;
+      document.getElementById('fr-date').value = r.date;
+      document.getElementById('fr-dur').value = r.dur;
+      document.getElementById('fr-pace').value = r.pace;
+      document.getElementById('fr-cal').value = r.cal;
+      document.getElementById('modal-run').classList.add('show');
+    }
+    function resetRun() { localStorage.setItem('sc_run', JSON.stringify(DEF_RUN)); openRunEdit(); }
+    function saveRun() {
+      localStorage.setItem('sc_run', JSON.stringify({
+        count: document.getElementById('fr-count').value,
+        km: document.getElementById('fr-km').value,
+        total: document.getElementById('fr-total').value,
+        date: document.getElementById('fr-date').value,
+        dur: document.getElementById('fr-dur').value,
+        pace: document.getElementById('fr-pace').value,
+        cal: document.getElementById('fr-cal').value
+      }));
+      document.getElementById('modal-run').classList.remove('show');
+      renderData();
+    }
+
+    function bindLongPress(el, fn) {
+      let timer = null;
+      el.addEventListener('touchstart', () => { timer = setTimeout(fn, 550); }, { passive: true });
+      el.addEventListener('touchend', () => clearTimeout(timer));
+      el.addEventListener('touchmove', () => clearTimeout(timer));
+    }
+    bindLongPress(document.getElementById('card-touch-area'), openCardEdit);
+    bindLongPress(document.getElementById('run-sum-touch'), openRunEdit);
+    bindLongPress(document.getElementById('run-rec-touch'), openRunEdit);
+
+    updateUI();
+  </script>
+</body>
+</html>

@@ -25,3 +25,16 @@ workflows:
           zip -r ShandongCampus.ipa Payload
     artifacts:
       - ShandongCampus.ipa
+
+  android-apk:
+    name: Build ShandongCampus APK
+    max_build_duration: 20
+    instance_type: linux_x2
+    scripts:
+      - name: Build signed Android APK
+        script: |
+          cd android-shandong
+          gradle assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk ../ShandongCampus.apk
+    artifacts:
+      - ShandongCampus.apk
